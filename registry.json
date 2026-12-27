@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "okui",
+  "homepage": "https://developer-toolkit.omark212378.workers.dev/okui",
+  "items": [
+    {
+      "name": "graphite",
+      "type": "registry:ui",
+      "title": "Graphite",
+      "description": "A textured canvas with a cursor-guided beam and glints of reflected light.",
+      "categories": ["Backgrounds"],
+      "files": [{ "path": "registry/graphite.tsx", "type": "registry:ui" }]
+    },
+    {
+      "name": "spotlight-button",
+      "type": "registry:ui",
+      "title": "Spotlight Button",
+      "description": "A soft glow follows the pointer with spring easing.",
+      "categories": ["Buttons"],
+      "files": [
+        { "path": "registry/spotlight-button.tsx", "type": "registry:ui" }
+      ]
+    }
+  ]
+}

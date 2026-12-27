@@ -1,0 +1,31 @@
+{
+  "name": "okui",
+  "version": "1.0.0",
+  "description": "Open-source React components and interactive playgrounds for Developer Toolkit",
+  "scripts": {
+    "test": "npm run build && node verify.mjs",
+    "build": "tsc --noEmit && vite build && node registry.mjs",
+    "dev": "node registry.mjs && vite",
+    "check:browser": "node check.mjs"
+  },
+  "keywords": [],
+  "author": "Omar Khan",
+  "license": "MIT",
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "type": "module"
+}
