@@ -118,7 +118,6 @@
 .ok-agents button,
 .ok-picker,
 .ok-option,
-.ok-bar a,
 .ok-file,
 .ok-panel header,
 .ok-tabs button {
@@ -443,12 +442,6 @@
   padding: 0 var(--space-12) 0 var(--space-20);
   border-bottom: 1px solid var(--ok-rule);
 }
-.ok-bar a {
-  margin-right: var(--space-8);
-  font-size: 13px;
-  color: var(--muted);
-  gap: var(--space-4);
-}
 .ok-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -521,6 +514,13 @@
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
+.ok-surface[data-graphic="dark"],
+.ok-cover[data-graphic="dark"] {
+  background: #09090b;
+}
+.ok-surface[data-graphic="light"] {
+  background: white;
+}
 .ok-scene.ok-light {
   background-color: #f6f5f5;
   background-image: radial-gradient(circle, #0002 0.85px, transparent 1px);
@@ -547,6 +547,7 @@
   width: min(375px, 100%);
   border-inline: 1px solid var(--ok-rule);
 }
+.ok-stage[data-open="true"] .ok-surface[data-graphic],
 .ok-stage[data-mobile="true"][data-open="true"] .ok-surface {
   padding-right: 310px;
 }
@@ -790,6 +791,12 @@
 .ok-doc {
   margin-top: var(--space-32);
 }
+.ok-doc p {
+  max-width: 72ch;
+  color: var(--ok-soft);
+  line-height: 1.6;
+  margin: 0 0 var(--space-32);
+}
 .ok-doc h2 {
   margin: 0 0 var(--space-16);
   font-size: 23px;
@@ -907,6 +914,42 @@
 }
 .ok-table tr:last-child :is(th, td) {
   padding-bottom: var(--space-16);
+}
+.ok-footer,
+.ok-footer-brand,
+.ok-footer nav,
+.ok-footer a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+.ok-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: clamp(40px, 6cqi, 80px);
+  padding-block: var(--space-24);
+  border-top: 1px solid var(--ok-rule);
+  color: var(--muted);
+  font-size: 13px;
+}
+.ok-footer-brand {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.ok-footer .ok-mark {
+  height: 20px;
+  color: var(--ok-soft);
+}
+.ok-footer nav a:not(.ok-icon) {
+  gap: var(--space-6);
+  min-height: 44px;
+}
+@container okui (max-width: 480px) {
+  .ok-footer nav {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 .ok-ui {
   container: okui / inline-size;
@@ -1036,6 +1079,7 @@
   }
   .ok-stage[data-open="true"] .ok-dots,
   .ok-stage[data-open="true"]:not([data-mobile="true"]) .ok-dots,
+  .ok-stage[data-open="true"] .ok-surface[data-graphic],
   .ok-stage[data-mobile="true"][data-open="true"] .ok-surface {
     padding-right: 0;
   }
@@ -1072,9 +1116,6 @@
     height: 50px;
   }
 
-  .ok-bar a {
-    margin-right: var(--space-6);
-  }
   .ok-file,
   .ok-snippet pre {
     padding-left: var(--space-12);
@@ -1166,7 +1207,7 @@
   .ok-agents button:hover {
     background: var(--accent-hover);
   }
-  .ok-ui :is(.ok-crumb a, .ok-tabs button, .ok-bar a):hover,
+  .ok-ui :is(.ok-crumb a, .ok-tabs button, .ok-footer a):hover,
   .ok-card:hover h2 svg {
     color: var(--ok-high);
   }

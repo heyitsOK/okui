@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowUpRight, FileCode2, Terminal, FolderOpen } from "lucide-react";
-import { CopyAction, Picker } from "./ui";
+import { FileCode2, Terminal, FolderOpen } from "lucide-react";
+import { CopyAction, GitHubLink, Picker } from "./ui";
 import type { Item } from "./controls";
 
 // Keep the line numbers and scroll position stable while the highlighter loads.
@@ -87,6 +87,21 @@ function Command({ registryUrl }: { registryUrl: string }) {
   );
 }
 const descriptions: Record<string, string> = {
+  scene: "Choose a drawing to edit in the installed file.",
+  accent: "Base ink color as a six-digit hex value.",
+  surface:
+    "Match the ink contrast to the background behind the transparent canvas.",
+  cell: "Approximate width and height of each pixel in CSS pixels.",
+  animate: "Enable ambient motion unless reduced motion is preferred.",
+  glyphs:
+    "Shaded mixes digits with symbols for contrast. Digits uses only 0 and 1.",
+  scale: "Multiplier for character size and grid spacing.",
+  surge: "Ease into faster inward motion while enabled.",
+  topFade: "Fraction of the drift canvas that fades in from the top.",
+  contentWidth:
+    "Width in pixels of the centered content. Both wave examples fade beyond a 220px margin on each side.",
+  climber: "Show the rope and robot in the peak example.",
+  progress: "Climber position from the foot (0) to the summit (1).",
   children: "Button content, including text and icons.",
   spotlightColor: "Light color as a six-digit hex value.",
   brightness: "Scales the intensity of the beam.",
@@ -110,7 +125,12 @@ function Props({ item }: { item: Item }) {
       type:
         field.options?.map((value) => '"' + value + '"').join(" | ") ??
         (name === "children" ? "ReactNode" : typeof field.value),
-      initial: name === "children" ? null : JSON.stringify(field.value),
+      initial:
+        name === "children"
+          ? null
+          : name === "accent" && !field.value
+            ? "Scene palette"
+            : JSON.stringify(field.value),
       description:
         name === "tracking"
           ? item.name === "graphite"
@@ -149,14 +169,15 @@ function Props({ item }: { item: Item }) {
                   <code>{type}</code>
                 </td>
                 <td data-label="Default">
-                  {name === "spotlightColor" && (
-                    <span
-                      className="ok-dot"
-                      style={{
-                        backgroundColor: String(item.fields[name].value),
-                      }}
-                    />
-                  )}
+                  {(name === "spotlightColor" || name === "accent") &&
+                    item.fields[name].value && (
+                      <span
+                        className="ok-dot"
+                        style={{
+                          backgroundColor: String(item.fields[name].value),
+                        }}
+                      />
+                    )}
                   <code>{initial ?? "—"}</code>
                 </td>
                 <td>{description}</td>
@@ -180,6 +201,29 @@ export const Documentation = memo(function Documentation({
   return (
     <>
       <section className="ok-doc">
+        {item.name === "binary" && (
+          <>
+            <h2>Make it your own</h2>
+            <p>
+              Each example draws on a transparent grid. Dense symbols trace the
+              brightest edges and lighter marks soften the gaps. Choose Digits
+              for zeros and ones only. Edit the drawing in the installed file,
+              or use Copy for AI with a request like “Bend the helix into a ring
+              and leave the center clear for a logo.”
+            </p>
+          </>
+        )}
+        {item.name === "dither" && (
+          <>
+            <h2>Make it your own</h2>
+            <p>
+              Each example uses the same 8×8 Bayer grid. Brighter areas reveal
+              more pixels. Install the file to edit the shapes, or choose an
+              example and use Copy for AI with a request like “Turn the wave
+              into a canopy of clouds. Keep the lower half clear for text.”
+            </p>
+          </>
+        )}
         <h2>Installation</h2>
         <Tabs.Root defaultValue="cli" className="ok-box">
           <div className="ok-bar">
@@ -193,10 +237,7 @@ export const Documentation = memo(function Documentation({
                 Manual
               </Tabs.Trigger>
             </Tabs.List>
-            <a href={sourceUrl} target="_blank" rel="noreferrer">
-              GitHub
-              <ArrowUpRight />
-            </a>
+            <GitHubLink href={sourceUrl} label="View source on GitHub" />
           </div>
           <Tabs.Content value="cli">
             <Command registryUrl={registryUrl} />

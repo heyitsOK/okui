@@ -20,6 +20,22 @@
       "files": [
         { "path": "registry/spotlight-button.tsx", "type": "registry:ui" }
       ]
+    },
+    {
+      "name": "dither",
+      "title": "Dither",
+      "type": "registry:ui",
+      "categories": ["Graphics"],
+      "description": "An ordered dither style with four editable examples. Try a rope climber on a mountain peak, layered ridges, a wave or a helix.",
+      "files": [{ "path": "registry/dither.tsx", "type": "registry:ui" }]
+    },
+    {
+      "name": "binary",
+      "title": "Binary",
+      "type": "registry:ui",
+      "categories": ["Graphics"],
+      "description": "A field of changing characters that forms a rotating helix, drifting waves, inward ripples or a flickering warning triangle.",
+      "files": [{ "path": "registry/binary.tsx", "type": "registry:ui" }]
     }
   ]
 }

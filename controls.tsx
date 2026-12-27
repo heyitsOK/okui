@@ -19,6 +19,34 @@ const range = (
 const color = { label: "Spotlight color", value: "#f12a5f" };
 const response = range("Responsiveness", 15, 3, 40);
 const fields: Record<string, Record<string, Field>> = {
+  binary: {
+    scene: {
+      label: "Example",
+      value: "helix",
+      options: ["helix", "drift", "inward", "warning"],
+    },
+    accent: { label: "Accent", value: "" },
+    surface: { label: "Surface", value: "dark", options: ["dark", "light"] },
+    glyphs: { label: "Glyphs", value: "shaded", options: ["shaded", "digits"] },
+    scale: range("Glyph scale", 1, 0.6, 2, 0.1),
+    animate: { label: "Animate", value: true },
+    surge: { label: "Surge", value: false },
+    topFade: range("Top fade", 0, 0, 1, 0.01),
+    contentWidth: range("Content width", 1760, 0, 2400, 10),
+  },
+  dither: {
+    scene: {
+      label: "Example",
+      value: "peak",
+      options: ["peak", "ridges", "wave", "helix"],
+    },
+    accent: { label: "Accent", value: "#2e34fe" },
+    surface: { label: "Surface", value: "dark", options: ["dark", "light"] },
+    cell: range("Pixel size", 4, 2, 7),
+    animate: { label: "Animate", value: true },
+    climber: { label: "Rope and climber", value: true },
+    progress: range("Progress", 0.55, 0, 1, 0.01),
+  },
   graphite: {
     spotlightColor: color,
     brightness: range("Brightness", 1, 0, 2, 0.05),
@@ -52,6 +80,7 @@ const fields: Record<string, Record<string, Field>> = {
 };
 export const catalog = items.map((item) => ({
   ...item,
+  graphic: item.categories.includes("Graphics"),
   fields: fields[item.name],
   component: item.title.replaceAll(" ", ""),
   source: import.meta.glob("./registry/*.tsx", {
@@ -78,7 +107,8 @@ export function readSettings(item: Item, params: URLSearchParams): Settings {
           v = raw === "true";
         if (
           f.options?.includes(raw) ||
-          (key === "spotlightColor" && /^#[0-9a-f]{6}$/i.test(raw))
+          ((key === "spotlightColor" || key === "accent") &&
+            /^#[0-9a-f]{6}$/i.test(raw))
         )
           v = raw;
         if (key === "children") v = raw.slice(0, 60);
@@ -91,7 +121,12 @@ export function usage(item: Item, s: Settings) {
   const changes = Object.entries(s).filter(
     ([k, v]) => k !== "children" && v !== item.fields[k].value,
   );
-  const isBackground = item.name === "graphite";
+  const isBackground = item.name !== "spotlight-button";
+  const surface = item.graphic
+    ? s.surface === "light"
+      ? " bg-white"
+      : " bg-zinc-950"
+    : "";
   const indent = isBackground ? "      " : "    ";
   const props = changes.map(
     ([k, v]) =>
@@ -107,7 +142,9 @@ export function usage(item: Item, s: Settings) {
     item.component +
     (props.length ? "\n" + props.join("\n") + "\n" + indent : "");
   const jsx = isBackground
-    ? '    <div className="relative h-96 overflow-hidden">\n' +
+    ? '    <div className="relative h-96 overflow-hidden' +
+      surface +
+      '">\n' +
       opening +
       (props.length ? "" : " ") +
       "/>\n    </div>"

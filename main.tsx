@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import {
   ArrowRight,
-  ArrowUpRight,
+  ArrowUp,
   ChevronRight,
   ListFilter,
   X,
@@ -11,10 +11,12 @@ import {
   Layers,
   MousePointer2,
 } from "lucide-react";
+import { Binary } from "./registry/binary";
+import { Dither } from "./registry/dither";
 import { Graphite } from "./registry/graphite";
 import { SpotlightButton } from "./registry/spotlight-button";
 import { catalog, readSettings, usage, type Item } from "./controls";
-import { AgentActions, CopyAction, Picker, Wordmark } from "./ui";
+import { AgentActions, CopyAction, GitHubLink, Picker, Wordmark } from "./ui";
 import { Playground } from "./playground";
 import { Documentation } from "./documentation";
 import "./style.css";
@@ -46,14 +48,19 @@ const categories = [
 
 function GalleryCard({ item }: { item: Item }) {
   const href = "/okui/" + item.name;
-  const background = item.name === "graphite";
+  const background = item.name !== "spotlight-button";
   return (
     <article className="card ok-card">
       <div
         onClick={() => location.assign(href)}
+        data-graphic={item.graphic ? "dark" : undefined}
         className={"cover ok-cover " + (background ? "" : "ok-dots")}
       >
-        {background ? (
+        {item.name === "binary" ? (
+          <Binary />
+        ) : item.name === "dither" ? (
+          <Dither />
+        ) : background ? (
           <Graphite />
         ) : (
           <SpotlightButton className="ok-sample">
@@ -121,14 +128,6 @@ function Gallery() {
             options={categories.map((value) => ({ value, label: value }))}
             onChange={(c) => update(c)}
           />
-          <a
-            className="ok-action"
-            href={repository}
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub <ArrowUpRight />
-          </a>
         </div>
       </header>
       {standalone ? (
@@ -187,6 +186,16 @@ function ComponentPage({ item }: { item: Item }) {
       " in this React, TypeScript and Tailwind project. " +
       item.description,
     "Check existing files before installing. Adapt import aliases and layout to this project. Preserve motion preferences and verify the result.",
+    ...(item.name === "binary"
+      ? [
+          `Use the ${settings.scene} example as a starting point. Keep the transparent character grid, ${settings.glyphs} glyphs and light and dark palettes. Adapt the drawing to the requested subject and remove unused scenes.`,
+        ]
+      : []),
+    ...(item.name === "dither"
+      ? [
+          `Use the ${settings.scene} example as a starting point. Adapt its drawing function to the requested subject. Keep the 8×8 Bayer thresholds, transparent grid and pixelated edges. Remove unused scenes when you finish.`,
+        ]
+      : []),
     "Preview: " + url,
     "Install in a configured shadcn project: npx shadcn@latest add " +
       registryUrl,
@@ -237,12 +246,32 @@ function ComponentPage({ item }: { item: Item }) {
   );
 }
 
+function Footer() {
+  return (
+    <footer className="ok-footer">
+      <div className="ok-footer-brand">
+        <a href="/okui" aria-label="okUI component gallery">
+          <Wordmark />
+        </a>
+        <span>By Omar Khan · MIT License</span>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#top">
+          Back to top <ArrowUp aria-hidden="true" />
+        </a>
+        <GitHubLink href={repository} label="View okUI on GitHub" />
+      </nav>
+    </footer>
+  );
+}
+
 document.title =
   (selected ? selected.title + " · " : "") + "okUI · Developer Toolkit";
 createRoot(root).render(
   <Tooltip.Provider delayDuration={400}>
     <div className="ok-ui">
       {selected ? <ComponentPage item={selected} /> : <Gallery />}
+      <Footer />
     </div>
   </Tooltip.Provider>,
 );

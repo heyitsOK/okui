@@ -25,6 +25,8 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { Binary } from "./registry/binary";
+import { Dither } from "./registry/dither";
 import { Graphite } from "./registry/graphite";
 import { SpotlightButton } from "./registry/spotlight-button";
 import {
@@ -45,6 +47,7 @@ type Props = {
 };
 const names: Record<string, string> = {
   intensity: "Intensity",
+  contentWidth: "Width",
   rounding: "Corners",
   radius: "Glow radius",
   fade: "Fade",
@@ -54,6 +57,7 @@ const names: Record<string, string> = {
   tracking: "Tracking",
 };
 const units: Record<string, string> = {
+  contentWidth: "px",
   radius: "px",
   fade: "ms",
   rounding: "px",
@@ -129,7 +133,7 @@ function FieldRow({
         onChange={set}
       />
     );
-  } else if (name === "spotlightColor") {
+  } else if (name === "spotlightColor" || name === "accent") {
     input = (
       <Popover.Root>
         <Popover.Trigger
@@ -147,7 +151,7 @@ function FieldRow({
             sideOffset={6}
             collisionPadding={12}
             className="ok-color-popover"
-            aria-label="Light color"
+            aria-label={label}
           >
             <HexColorPicker color={value} onChange={set} />
             <label>
@@ -301,24 +305,44 @@ function Customize({
           );
         }}
       >
-        <div className="ok-field">
-          <span>Preset</span>
-          <Picker
-            label="Preset"
-            options={presets}
-            value={preset?.value ?? ""}
-            onChange={apply}
-          />
-        </div>
-        {Object.entries(item.fields).map(([name, field]) => (
-          <FieldRow
-            key={name}
-            name={name}
-            value={settings[name]}
-            field={field}
-            set={(v) => change({ ...settings, [name]: v })}
-          />
-        ))}
+        {!item.graphic && (
+          <div className="ok-field">
+            <span>Preset</span>
+            <Picker
+              label="Preset"
+              options={presets}
+              value={preset?.value ?? ""}
+              onChange={apply}
+            />
+          </div>
+        )}
+        {Object.entries(item.fields)
+          .filter(([name]) => {
+            if (name === "surge")
+              return settings.scene === "inward" && settings.animate;
+            if (name === "topFade") return settings.scene === "drift";
+            if (name === "contentWidth")
+              return settings.scene === "drift" || settings.scene === "inward";
+            if (name === "climber") return settings.scene === "peak";
+            if (name === "progress")
+              return settings.scene === "peak" && settings.climber;
+            return true;
+          })
+          .map(([name, field]) => (
+            <FieldRow
+              key={name}
+              name={name}
+              value={
+                name === "accent" && !settings.accent
+                  ? settings.scene === "warning"
+                    ? "#d2303a"
+                    : "#2e34fe"
+                  : settings[name]
+              }
+              field={field}
+              set={(v) => change({ ...settings, [name]: v })}
+            />
+          ))}
       </div>
       <footer>
         <CopyAction inline label="Copy usage" value={example} />
@@ -362,7 +386,7 @@ function Workspace({
   const { open, show, light, theme, mobile, resize, tab, select } = state;
   const { item, settings, example } = props;
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const background = item.name === "graphite";
+  const background = item.name !== "spotlight-button";
   function action(
     label: string,
     icon: ReactNode,
@@ -454,7 +478,10 @@ function Workspace({
         data-open={open}
         data-mobile={mobile}
       >
-        <div className="ok-surface">
+        <div
+          className="ok-surface"
+          data-graphic={item.graphic ? settings.surface : undefined}
+        >
           <div
             className={
               "ok-scene " +
@@ -463,7 +490,11 @@ function Workspace({
             }
           >
             {!behind &&
-              (background ? (
+              (item.name === "binary" ? (
+                <Binary {...settings} />
+              ) : item.name === "dither" ? (
+                <Dither {...settings} />
+              ) : background ? (
                 <Graphite {...settings} />
               ) : (
                 <ButtonExample settings={settings} />

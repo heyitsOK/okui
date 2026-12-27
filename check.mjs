@@ -18,6 +18,8 @@ try {
   const pick = async (label, choice) => {
     await action(label, "combobox").click();
     await action(choice, "option").click();
+    // Toolkit keeps the exiting Radix menu mounted until its animation ends.
+    await p.locator(".ok-menu").waitFor({ state: "detached" });
   };
   const clipboard = () => p.evaluate(() => navigator.clipboard.readText());
   await p.goto(base + "/okui");
@@ -130,6 +132,103 @@ try {
     await p.keyboard.press("Enter");
     await p.waitForURL(base + "/okui/spotlight-button");
   }
+  await p.goto(base + "/okui/dither");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const graphic = p.locator(".ok-stage canvas");
+  const pixels = () => graphic.evaluate((canvas) => canvas.toDataURL());
+  async function recordDrawing(drawings) {
+    await p.waitForFunction(
+      (previous) => {
+        const canvas = document.querySelector(".ok-stage canvas");
+        return (
+          canvas &&
+          canvas
+            .getContext("2d")
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some((v) => v) &&
+          !previous.includes(canvas.toDataURL())
+        );
+      },
+      [...drawings],
+    );
+    drawings.add(await pixels());
+  }
+  const drawings = new Set();
+  for (const scene of ["Peak", "Ridges", "Helix", "Wave"]) {
+    if (scene !== "Peak") await pick("Example", scene);
+    await recordDrawing(drawings);
+    if (scene === "Peak") {
+      await p.getByRole("slider", { name: "Progress" }).press("End");
+      assert.notEqual(await pixels(), [...drawings][0]);
+      await action("Reset settings").click();
+    }
+  }
+  assert.equal(drawings.size, 4);
+  async function waitForFrames() {
+    await p.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+        ),
+    );
+  }
+  const still = await pixels();
+  await waitForFrames();
+  assert.equal(await pixels(), still);
+  assert.equal(await p.getByRole("slider", { name: "Progress" }).count(), 0);
+  await pick("Surface", "Light");
+  await action("Copy usage").click();
+  assert.match(await clipboard(), /scene="wave"[\s\S]*surface="light"/);
+  await action("Copy share link").click();
+  await p.goto(await clipboard());
+  await action("Copy for AI").click();
+  assert.match(await clipboard(), /wave example[\s\S]*export function Dither/);
+  await p.goto(base + "/okui/binary");
+  const binaryFrames = new Set();
+  for (const scene of ["Helix", "Drift", "Inward", "Warning"]) {
+    if (scene !== "Helix") await pick("Example", scene);
+    await recordDrawing(binaryFrames);
+    assert.equal(
+      await action("Surge", "switch").count(),
+      Number(scene === "Inward"),
+    );
+    assert.equal(
+      await action("Top fade", "slider").count(),
+      Number(scene === "Drift"),
+    );
+  }
+  const originalWarning = await pixels();
+  await action("Accent #D2303A").click();
+  await p.getByLabel("Hex", { exact: true }).fill("00bf82");
+  await p.keyboard.press("Escape");
+  await waitForFrames();
+  assert.notEqual(await pixels(), originalWarning);
+  await pick("Glyphs", "Digits");
+  await pick("Surface", "Light");
+  await action("Copy usage").click();
+  assert.match(
+    await clipboard(),
+    /<Binary[\s\S]*scene="warning"[\s\S]*accent="#00bf82"[\s\S]*surface="light"[\s\S]*glyphs="digits"/,
+  );
+  await action("Copy share link").click();
+  await p.goto(await clipboard());
+  await action("Copy for AI").click();
+  assert.match(
+    await clipboard(),
+    /warning example[\s\S]*export function Binary/,
+  );
+  await action("Accent #00BF82").waitFor();
+  const paused = await pixels();
+  await waitForFrames();
+  assert.equal(await pixels(), paused);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.waitForFunction(
+    (previous) =>
+      document.querySelector(".ok-stage canvas").toDataURL() !== previous,
+    paused,
+  );
   console.log("Desktop playground checks passed");
   const touch = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -142,6 +241,8 @@ try {
     for (const page of [
       "",
       "/graphite",
+      "/dither",
+      "/binary?scene=drift",
       "/spotlight-button?children=" +
         encodeURIComponent("InternationaleÜberweisungseinstellungenVerwalten") +
         "&size=large",
