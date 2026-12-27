@@ -14,5 +14,5 @@ export default defineConfig({
       },
     },
   ],
-  build: { assetsDir: "okui-assets" },
+  build: { manifest: "manifest.json", assetsDir: "okui-assets" },
 });

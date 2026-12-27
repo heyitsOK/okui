@@ -88,28 +88,38 @@ export function readSettings(item: Item, params: URLSearchParams): Settings {
   );
 }
 export function usage(item: Item, s: Settings) {
-  const props = Object.entries(s)
-    .filter(([k, v]) => k !== "children" && v !== item.fields[k].value)
-    .map(([k, v]) => "\n    " + k + "={" + JSON.stringify(v) + "}")
-    .join("");
-  const jsx =
+  const changes = Object.entries(s).filter(
+    ([k, v]) => k !== "children" && v !== item.fields[k].value,
+  );
+  const isBackground = item.name === "graphite";
+  const indent = isBackground ? "      " : "    ";
+  const props = changes.map(
+    ([k, v]) =>
+      indent +
+      "  " +
+      k +
+      "=" +
+      (typeof v === "string" ? JSON.stringify(v) : "{" + v + "}"),
+  );
+  const opening =
+    indent +
     "<" +
     item.component +
-    props +
-    (item.name === "graphite"
-      ? " />"
-      : ">{" + JSON.stringify(s.children) + "}</SpotlightButton>");
+    (props.length ? "\n" + props.join("\n") + "\n" + indent : "");
+  const jsx = isBackground
+    ? '    <div className="relative h-96 overflow-hidden">\n' +
+      opening +
+      (props.length ? "" : " ") +
+      "/>\n    </div>"
+    : opening +
+      ">\n      {" +
+      JSON.stringify(s.children) +
+      "}\n    </SpotlightButton>";
+  return `import { ${item.component} } from "@/components/ui/${item.name}"
+
+export function Example() {
   return (
-    "import { " +
-    item.component +
-    ' } from "@/components/ui/' +
-    item.name +
-    '"\n\nexport function Example() {\n  return (\n    ' +
-    (item.name === "graphite"
-      ? '<div className="relative h-96 overflow-hidden">\n      ' +
-        jsx +
-        "\n    </div>"
-      : jsx) +
-    "\n  )\n}"
-  );
+${jsx}
+  )
+}`;
 }
