@@ -59,6 +59,12 @@ try {
       const label = button.querySelector(".ok-button-label");
       const icon = label.firstElementChild.getBoundingClientRect();
       const text = label.lastElementChild.getBoundingClientRect();
+      if (button.closest(".ok-cover")) {
+        const range = document.createRange();
+        range.selectNodeContents(label.lastElementChild);
+        if (range.getClientRects().length !== 1 || text.height > button.clientHeight)
+          throw new Error("Spotlight card label wrapped or clipped");
+      }
       const badge = button
         .querySelector(".ok-button-badge")
         .getBoundingClientRect();

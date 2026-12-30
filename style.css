@@ -344,6 +344,9 @@
   cursor: pointer;
   border-bottom: 1px solid var(--ok-rule);
 }
+.ok-cover.ok-dots {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ok-dots {
   background-color: #0c0c0d;
   background-image: radial-gradient(circle, #ffffff17 0.85px, transparent 1px);
