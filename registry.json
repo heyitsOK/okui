@@ -36,6 +36,16 @@
       "categories": ["Graphics"],
       "description": "A field of changing characters that forms a rotating helix, drifting waves, inward ripples or a flickering warning triangle.",
       "files": [{ "path": "registry/binary.tsx", "type": "registry:ui" }]
+    },
+    {
+      "name": "marquee-truncate",
+      "title": "Marquee Truncate",
+      "type": "registry:ui",
+      "categories": ["Typography"],
+      "description": "Scroll clipped text on hover or keyboard focus, or swipe left to preview it once. Keep the beginning or end visible at rest.",
+      "files": [
+        { "path": "registry/marquee-truncate.tsx", "type": "registry:ui" }
+      ]
     }
   ]
 }

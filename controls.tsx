@@ -8,6 +8,7 @@ export type Field = {
   max?: number;
   step?: number;
   options?: string[];
+  previewOnly?: boolean;
 };
 const range = (
   label: string,
@@ -19,6 +20,24 @@ const range = (
 const color = { label: "Spotlight color", value: "#f12a5f" };
 const response = range("Responsiveness", 15, 3, 40);
 const fields: Record<string, Record<string, Field>> = {
+  "marquee-truncate": {
+    children: {
+      label: "Text",
+      value: "facebook/react/packages/react-dom/src/client",
+    },
+    link: { label: "Link", value: true, previewOnly: true },
+    href: {
+      label: "Link URL",
+      value:
+        "https://github.com/facebook/react/tree/main/packages/react-dom/src/client",
+      previewOnly: true,
+    },
+    truncateFrom: {
+      label: "Truncate from",
+      value: "right",
+      options: ["right", "left"],
+    },
+  },
   binary: {
     scene: {
       label: "Example",
@@ -61,6 +80,7 @@ const fields: Record<string, Record<string, Field>> = {
   "spotlight-button": {
     children: { label: "Button text", value: "Get started" },
     spotlightColor: color,
+    pulse: { label: "Pulse on hover", value: true },
     radius: range("Glow radius (px)", 136, 10, 280),
     intensity: range("Intensity", 0.76, 0, 1, 0.01),
     responsiveness: response,
@@ -80,6 +100,9 @@ const fields: Record<string, Record<string, Field>> = {
 };
 export const catalog = items.map((item) => ({
   ...item,
+  background: item.categories.some(
+    (c) => c === "Graphics" || c === "Backgrounds",
+  ),
   graphic: item.categories.includes("Graphics"),
   fields: fields[item.name],
   component: item.title.replaceAll(" ", ""),
@@ -111,17 +134,47 @@ export function readSettings(item: Item, params: URLSearchParams): Settings {
             /^#[0-9a-f]{6}$/i.test(raw))
         )
           v = raw;
+        if (key === "href") v = raw;
         if (key === "children") v = raw.slice(0, 60);
       }
       return [key, v];
     }),
   );
 }
+export function previewUrl(value: Value) {
+  if (
+    typeof value !== "string" ||
+    !/^https?:\/\//i.test(value.trim()) ||
+    !URL.canParse(value)
+  )
+    return undefined;
+  return new URL(value).href;
+}
+
 export function usage(item: Item, s: Settings) {
   const changes = Object.entries(s).filter(
     ([k, v]) => k !== "children" && v !== item.fields[k].value,
   );
-  const isBackground = item.name !== "spotlight-button";
+  if (item.name === "marquee-truncate") {
+    const href = s.link && previewUrl(s.href);
+    const wrapper = href ? "a" : "div";
+    const linkProps = href
+      ? ` href={${JSON.stringify(href)}} target="_blank" rel="noreferrer"`
+      : "";
+    const side = s.truncateFrom === "left" ? ' truncateFrom="left"' : "";
+    return `import { MarqueeTruncate } from "@/components/ui/marquee-truncate"
+
+export function Example() {
+  return (
+    <${wrapper} className="block w-56 max-w-full"${linkProps}>
+      <MarqueeTruncate${side}>
+        {${JSON.stringify(s.children)}}
+      </MarqueeTruncate>
+    </${wrapper}>
+  )
+}`;
+  }
+  const isBackground = item.background;
   const surface = item.graphic
     ? s.surface === "light"
       ? " bg-white"

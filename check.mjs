@@ -35,8 +35,63 @@ try {
       before,
     start,
   );
+  const waitForHint = (opacity) =>
+    p.waitForFunction(
+      (expected) =>
+        getComputedStyle(
+          document.querySelector(".ok-marquee-example .ok-marquee-hint"),
+        ).opacity === expected,
+      opacity,
+    );
+  const cardMarquee = p.locator(".ok-cover .ok-marquee");
+  await cardMarquee.scrollIntoViewIfNeeded();
+  await p.mouse.move(0, 0);
+  await waitForHint("1");
+  await cardMarquee.hover();
+  await waitForHint("0");
+  await p.mouse.move(0, 0);
+  await waitForHint("1");
   await pick("Component category", "Buttons");
   assert.equal(await p.locator(".ok-card").count(), 1);
+  const sample = p.locator(".ok-sample");
+  async function checkSpotlight(pulse) {
+    await sample.evaluate((button) => {
+      const label = button.querySelector(".ok-button-label");
+      const icon = label.firstElementChild.getBoundingClientRect();
+      const text = label.lastElementChild.getBoundingClientRect();
+      const badge = button
+        .querySelector(".ok-button-badge")
+        .getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      if (
+        text.left - icon.right > 12 ||
+        Math.abs(icon.left - bounds.left - (bounds.right - badge.right)) > 1
+      )
+        throw new Error("Spotlight button content is misaligned");
+    });
+    await sample.hover();
+    await p.waitForFunction((pulse) => {
+      const glow = document.querySelector(".ok-sample").firstElementChild;
+      const layer = glow.firstElementChild;
+      const style = getComputedStyle(layer);
+      return (
+        Number(getComputedStyle(glow).opacity) > 0 &&
+        style.opacity === "1" &&
+        (pulse
+          ? new DOMMatrix(style.transform).a > 1.05
+          : layer.getAnimations().length === 0)
+      );
+    }, pulse);
+    await p.mouse.move(0, 0);
+    await p.waitForFunction(() => {
+      const button = document.querySelector(".ok-sample");
+      return (
+        getComputedStyle(button.firstElementChild).opacity === "0" &&
+        getComputedStyle(button.nextElementSibling).opacity === "1"
+      );
+    });
+  }
+  await checkSpotlight(true);
   await pick("Component category", "All categories");
   if (embedded) {
     await action("Collapse sidebar").click();
@@ -90,18 +145,144 @@ try {
   await p.keyboard.press("Escape");
   await p.locator(".ok-fullscreen").waitFor({ state: "detached" });
   assert.match(await p.locator(".ok-swatch").innerText(), /#FF922E/);
+  const marquee = p.locator("a.ok-marquee");
+  const moving = () =>
+    marquee.evaluate((el) => el.getAnimations({ subtree: true }).length > 0);
+  for (const side of ["right", "left"]) {
+    await p.goto(
+      base +
+        "/okui/marquee-truncate" +
+        (side === "left" ? "?truncateFrom=left" : ""),
+    );
+    await p.mouse.move(0, 0);
+    assert.equal(
+      await marquee.locator(".truncate").getAttribute("dir"),
+      side === "left" ? "rtl" : "ltr",
+    );
+    assert.equal(await moving(), false);
+    await waitForHint("1");
+    await marquee.hover();
+    await waitForHint("0");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("a.ok-marquee").getAnimations({ subtree: true })
+          .length,
+    );
+    await p.mouse.move(0, 0);
+    await waitForHint("1");
+    await marquee.focus();
+    await p.keyboard.press("Tab");
+    await p.keyboard.press("Shift+Tab");
+    assert.equal(await moving(), true);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await marquee.locator("[title]").waitFor();
+    assert.equal(await moving(), false);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+  }
+  for (const left of [false, true]) {
+    const sample = "The quick brown fox jumps over the lazy dog again";
+    const params = new URLSearchParams({
+      children: sample,
+      truncateFrom: left ? "left" : "right",
+      link: String(!left),
+    });
+    await p.goto(base + "/okui/marquee-truncate?" + params);
+    const label = p.locator(".ok-marquee .truncate");
+    const bounds = await label.boundingBox();
+    const y = bounds.y + bounds.height / 2;
+    const selectTo = async (x) => {
+      await p.mouse.move(bounds.x + 105, y);
+      await p.mouse.down();
+      await p.mouse.move(bounds.x + x, y, { steps: 10 });
+    };
+    await selectTo(left ? 60 : 165);
+    await p.mouse.up();
+    const selected = () => p.evaluate(() => getSelection().toString());
+    const initial = await selected();
+    assert.ok(initial.length > 0);
+    await p.locator(".ok-marquee [data-playing]").waitFor();
+    assert.equal(await selected(), initial);
+    for (let i = 0; i < 14; i++)
+      await p.keyboard.press(left ? "Shift+ArrowLeft" : "Shift+ArrowRight");
+    assert.equal((await selected()).length, initial.length + 14);
+    await p.waitForFunction(() => {
+      const range = getSelection().getRangeAt(0).cloneRange();
+      range.collapse(getSelection().focusOffset === range.startOffset);
+      const caret = range.getBoundingClientRect();
+      const box = document.querySelector(".ok-marquee").getBoundingClientRect();
+      return caret.left >= box.left - 1 && caret.right <= box.right + 1;
+    });
+    await p.mouse.move(0, 0);
+    await p.evaluate(() => {
+      document.activeElement.blur();
+      getSelection().removeAllRanges();
+    });
+    await p.waitForFunction(() => {
+      const el = document.querySelector(".ok-marquee .truncate");
+      return (
+        el.scrollLeft === 0 && getComputedStyle(el).textOverflow === "ellipsis"
+      );
+    });
+    await selectTo(left ? -15 : bounds.width + 15);
+    await p.waitForFunction(
+      ({ left, sample }) => {
+        const value = getSelection().toString();
+        return (
+          value.length > 20 &&
+          (left ? sample.startsWith(value) : sample.endsWith(value))
+        );
+      },
+      { left, sample },
+    );
+    await p.mouse.up();
+  }
+  await p.goto(base + "/okui/marquee-truncate?children=Short");
+  await marquee.hover();
+  await waitForHint("0");
+  assert.equal(await moving(), false);
+
+  const linkSwitch = action("Link", "switch");
+  const destination = p.getByLabel("Link URL", { exact: true });
+  const customUrl = "https://example.org/docs?a=1&b=2#intro";
+  await destination.fill("javascript:alert(1)");
+  assert.equal(await marquee.count(), 0);
+  await destination.fill(customUrl);
+  assert.equal(await marquee.getAttribute("href"), customUrl);
+  await linkSwitch.click();
+  assert.equal(await destination.count(), 0);
+  assert.equal(await marquee.count(), 0);
+  assert.equal(
+    await p
+      .locator(".ok-marquee .truncate")
+      .evaluate((el) => getComputedStyle(el).textDecorationLine),
+    "none",
+  );
+  await action("Copy usage").first().click();
+  assert.doesNotMatch(await clipboard(), /href=/);
+  await linkSwitch.click();
+  assert.equal(await destination.inputValue(), customUrl);
+  await action("Copy usage").first().click();
+  assert.ok((await clipboard()).includes(customUrl));
+  await action("Copy share link").click();
+  await p.goto(await clipboard());
+  assert.equal(await marquee.getAttribute("href"), customUrl);
+
   await p.goto(base + "/okui/spotlight-button");
+  await checkSpotlight(true);
+  await action("Pulse on hover", "switch").click();
   await p.getByLabel("Button text").fill("Hello <world>");
   await pick("Size", "Large");
   await pick("Tracking", "Both axes");
   await action("Copy share link").click();
   await p.goto(await clipboard());
+  await checkSpotlight(false);
   await action("Hello <world>").hover();
   await action("Copy for AI").click();
   const prompt = await clipboard();
   assert.match(prompt, /export function SpotlightButton/);
   assert.match(prompt, /Hello <world>/);
   assert.match(prompt, /tracking="both"/);
+  assert.ok(prompt.includes("pulse={false}"));
   await p
     .context()
     .route("https://claude.ai/**", (r) =>
@@ -236,10 +417,48 @@ try {
     hasTouch: true,
   });
   monitor(touch);
+  await touch.goto(base + "/okui/marquee-truncate");
+  const link = touch.locator("a.ok-marquee");
+  await touch.getByText("Swipe left to preview", { exact: true }).waitFor();
+  await link.evaluate((el) =>
+    el.addEventListener("click", (event) => {
+      event.preventDefault();
+      el.dataset.clicked = "yes";
+    }),
+  );
+  const box = await link.boundingBox();
+  const session = await touch.context().newCDPSession(touch);
+  const swipe = (type, offset) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints:
+        type === "touchEnd"
+          ? []
+          : [{ x: box.x + offset, y: box.y + box.height / 2 }],
+    });
+  await swipe("touchStart", 160);
+  await swipe("touchMove", 100);
+  await swipe("touchMove", 50);
+  await swipe("touchEnd", 0);
+  await link.locator("[data-playing]").waitFor();
+  assert.deepEqual(
+    await link
+      .locator(".truncate, [aria-hidden]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).textDecorationLine),
+      ),
+    ["underline", "underline"],
+  );
+  assert.equal(await link.getAttribute("data-clicked"), null);
+  await link.evaluate((el) => el.getAnimations({ subtree: true })[0].finish());
+  await link.locator("[data-playing]").waitFor({ state: "detached" });
+  await link.tap();
+  assert.equal(await link.getAttribute("data-clicked"), "yes");
   for (const width of [320, 390, 768, 1024]) {
     await touch.setViewportSize({ width, height: 844 });
     for (const page of [
       "",
+      "/marquee-truncate",
       "/graphite",
       "/dither",
       "/binary?scene=drift",

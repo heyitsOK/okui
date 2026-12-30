@@ -4,11 +4,13 @@ import * as React from "react";
 export function useSpotlight<T extends HTMLElement>(
   responsiveness = 15,
   bothAxes = false,
+  pulseRef?: React.RefObject<HTMLElement | null>,
 ) {
   const ref = React.useRef<T>(null);
   React.useEffect(() => {
     const el = ref.current!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let animation: Animation | undefined;
     let x = 0,
       y = 0,
       vx = 0,
@@ -46,6 +48,19 @@ export function useSpotlight<T extends HTMLElement>(
       ty = bothAxes ? e.clientY - box.top : 0;
       if (!active) {
         active = true;
+        animation = pulseRef?.current?.animate(
+          [
+            { transform: "scaleX(1)", offset: 0 },
+            { transform: "scaleX(1)", offset: 0.1, easing: "ease-in-out" },
+            { transform: "scaleX(1.25)", offset: 0.9 },
+            { transform: "scaleX(1.25)", offset: 1 },
+          ],
+          {
+            duration: 1800,
+            direction: "alternate",
+            iterations: Infinity,
+          },
+        );
         x = tx;
         y = ty;
         vx = vy = 0;
@@ -60,18 +75,23 @@ export function useSpotlight<T extends HTMLElement>(
       cancelAnimationFrame(frame);
       frame = 0;
       active = false;
+      animation?.cancel();
       el.style.removeProperty("--lit");
     }
+    el.addEventListener("pointerenter", move);
+    el.addEventListener("pointercancel", stop);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerleave", stop);
     motion.addEventListener("change", stop);
     return () => {
       stop();
+      el.removeEventListener("pointerenter", move);
+      el.removeEventListener("pointercancel", stop);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerleave", stop);
       motion.removeEventListener("change", stop);
     };
-  }, [responsiveness, bothAxes]);
+  }, [responsiveness, bothAxes, pulseRef]);
   return ref;
 }
 
@@ -80,6 +100,7 @@ type Props = React.ComponentPropsWithoutRef<"button"> & {
   radius?: number;
   intensity?: number;
   responsiveness?: number;
+  pulse?: boolean;
   fade?: number;
   rounding?: number;
   tracking?: "horizontal" | "both";
@@ -90,6 +111,7 @@ export function SpotlightButton({
   radius = 136,
   intensity = 0.76,
   responsiveness = 15,
+  pulse = true,
   fade = 180,
   rounding = 12,
   tracking = "horizontal",
@@ -100,9 +122,11 @@ export function SpotlightButton({
   type = "button",
   ...props
 }: Props) {
+  const glow = React.useRef<HTMLSpanElement>(null);
   const ref = useSpotlight<HTMLButtonElement>(
     responsiveness,
     tracking === "both",
+    pulse ? glow : undefined,
   );
   const shape = {
     small: "h-9 px-4 text-sm",
@@ -124,9 +148,17 @@ export function SpotlightButton({
         style={{
           opacity: `calc(var(--lit,0) * ${intensity})`,
           transition: `opacity ${fade}ms ease-out`,
-          background: `radial-gradient(ellipse ${radius / 2}px 78% at ${tracking === "both" ? center : "var(--light-x,50%) 108%"},color-mix(in srgb,${c},white 36%),color-mix(in srgb,${c} 60%,transparent) 48%,transparent),radial-gradient(ellipse ${radius}px 165% at ${center},${c},color-mix(in srgb,${c} 60%,transparent) 48%,transparent)`,
         }}
-      />
+      >
+        <span
+          ref={glow}
+          className="absolute inset-0"
+          style={{
+            transformOrigin: center,
+            background: `radial-gradient(ellipse ${radius / 2}px 78% at ${tracking === "both" ? center : "var(--light-x,50%) 108%"},color-mix(in srgb,${c},white 36%),color-mix(in srgb,${c} 60%,transparent) 48%,transparent),radial-gradient(ellipse ${radius}px 165% at ${center},${c},color-mix(in srgb,${c} 60%,transparent) 48%,transparent)`,
+          }}
+        />
+      </span>
       {children}
     </button>
   );

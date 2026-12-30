@@ -11,6 +11,8 @@ import * as Popover from "@radix-ui/react-popover";
 import * as Tabs from "@radix-ui/react-tabs";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  ArrowLeft,
+  Rocket,
   ChevronDown,
   CodeXml,
   Eye,
@@ -19,6 +21,7 @@ import {
   Minimize2,
   Monitor,
   Moon,
+  MousePointer2,
   RotateCcw,
   SlidersHorizontal,
   Smartphone,
@@ -27,6 +30,7 @@ import {
 } from "lucide-react";
 import { Binary } from "./registry/binary";
 import { Dither } from "./registry/dither";
+import { MarqueeTruncate } from "./registry/marquee-truncate";
 import { Graphite } from "./registry/graphite";
 import { SpotlightButton } from "./registry/spotlight-button";
 import {
@@ -35,6 +39,7 @@ import {
   type Value,
   type Settings,
   readSettings,
+  previewUrl,
 } from "./controls";
 import { CopyAction, Picker, Tip } from "./ui";
 import { Snippet } from "./documentation";
@@ -174,7 +179,12 @@ function FieldRow({
         id={id}
         type="text"
         value={value}
-        maxLength={60}
+        inputMode={name === "href" ? "url" : undefined}
+        aria-invalid={name === "href" ? !previewUrl(value) : undefined}
+        aria-describedby={
+          name === "href" && !previewUrl(value) ? id + "-error" : undefined
+        }
+        maxLength={name === "href" ? undefined : 60}
         onChange={(e) => set(e.target.value)}
       />
     );
@@ -187,6 +197,9 @@ function FieldRow({
         <label htmlFor={id}>{label}</label>
       )}
       {input}
+      {name === "href" && !previewUrl(value) && (
+        <small id={id + "-error"}>Enter an HTTP or HTTPS URL.</small>
+      )}
     </div>
   );
 }
@@ -305,7 +318,7 @@ function Customize({
           );
         }}
       >
-        {!item.graphic && (
+        {"spotlightColor" in item.fields && (
           <div className="ok-field">
             <span>Preset</span>
             <Picker
@@ -318,6 +331,7 @@ function Customize({
         )}
         {Object.entries(item.fields)
           .filter(([name]) => {
+            if (name === "href") return Boolean(settings.link);
             if (name === "surge")
               return settings.scene === "inward" && settings.animate;
             if (name === "topFade") return settings.scene === "drift";
@@ -350,19 +364,69 @@ function Customize({
     </div>
   );
 }
-// Keep the light visible during customization. A real hover takes over and fades on exit.
-function ButtonExample({ settings }: { settings: Settings }) {
-  const [lastHover, hover] = useState<Settings>();
-  return (
-    <SpotlightButton
-      {...settings}
-      data-preview={lastHover !== settings}
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "touch") hover(settings);
-      }}
+// Keep interaction hints and their triggers together on cards and in the playground.
+export function ComponentPreview({
+  item,
+  settings,
+}: {
+  item: Item;
+  settings: Settings;
+}) {
+  if (item.name === "binary") return <Binary {...settings} />;
+  if (item.name === "dither") return <Dither {...settings} />;
+  if (item.name === "marquee-truncate")
+    return <MarqueeExample settings={settings} />;
+  if (item.background) return <Graphite {...settings} />;
+  return <ButtonExample settings={settings} />;
+}
+
+function MarqueeExample({ settings }: { settings: Settings }) {
+  const href = settings.link && previewUrl(settings.href);
+  const text = (
+    <MarqueeTruncate
+      truncateFrom={settings.truncateFrom === "left" ? "left" : "right"}
     >
       {String(settings.children)}
-    </SpotlightButton>
+    </MarqueeTruncate>
+  );
+  return (
+    <div className="ok-marquee-example">
+      {href ? (
+        <a className="ok-marquee" href={href} target="_blank" rel="noreferrer">
+          {text}
+        </a>
+      ) : (
+        <div className="ok-marquee">{text}</div>
+      )}
+
+      <span className="ok-marquee-hint" aria-hidden="true">
+        <span>
+          <MousePointer2 size={14} /> Hover to preview
+        </span>
+        <span>
+          <ArrowLeft size={14} /> Swipe left to preview
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function ButtonExample({ settings }: { settings: Settings }) {
+  return (
+    <div className="ok-button-example">
+      <SpotlightButton {...settings} className="ok-sample">
+        <span className="ok-button-label">
+          <Rocket size={17} aria-hidden />
+          <span>{String(settings.children)}</span>
+        </span>
+        <span aria-hidden className="ok-button-badge">
+          Free
+        </span>
+      </SpotlightButton>
+      <span className="ok-marquee-hint" aria-hidden>
+        <MousePointer2 size={14} /> Hover to preview
+      </span>
+    </div>
   );
 }
 function useWorkspace() {
@@ -386,7 +450,7 @@ function Workspace({
   const { open, show, light, theme, mobile, resize, tab, select } = state;
   const { item, settings, example } = props;
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const background = item.name !== "spotlight-button";
+  const background = item.background;
   function action(
     label: string,
     icon: ReactNode,
@@ -489,16 +553,7 @@ function Workspace({
               (background ? "" : "ok-dots")
             }
           >
-            {!behind &&
-              (item.name === "binary" ? (
-                <Binary {...settings} />
-              ) : item.name === "dither" ? (
-                <Dither {...settings} />
-              ) : background ? (
-                <Graphite {...settings} />
-              ) : (
-                <ButtonExample settings={settings} />
-              ))}
+            {!behind && <ComponentPreview item={item} settings={settings} />}
           </div>
         </div>
         {open && !behind && (

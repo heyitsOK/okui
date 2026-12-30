@@ -102,6 +102,8 @@ const descriptions: Record<string, string> = {
     "Width in pixels of the centered content. Both wave examples fade beyond a 220px margin on each side.",
   climber: "Show the rope and robot in the peak example.",
   progress: "Climber position from the foot (0) to the summit (1).",
+  truncateFrom:
+    "Place the ellipsis on the right or left when the text overflows.",
   children: "Button content, including text and icons.",
   spotlightColor: "Light color as a six-digit hex value.",
   brightness: "Scales the intensity of the beam.",
@@ -111,6 +113,7 @@ const descriptions: Record<string, string> = {
   vignette: "Darkens the edges of the surface.",
   particles: "Shows reflections as the beam moves.",
   responsiveness: "Higher values make the spring settle faster.",
+  pulse: "Expand the glow radius by 25% and back while hovering.",
   radius: "Horizontal glow radius in pixels.",
   intensity: "Maximum opacity of the glow, from 0 to 1.",
   fade: "Time in milliseconds for the glow to appear or fade.",
@@ -120,24 +123,30 @@ const descriptions: Record<string, string> = {
 };
 function Props({ item }: { item: Item }) {
   const rows = [
-    ...Object.entries(item.fields).map(([name, field]) => ({
-      name,
-      type:
-        field.options?.map((value) => '"' + value + '"').join(" | ") ??
-        (name === "children" ? "ReactNode" : typeof field.value),
-      initial:
-        name === "children"
-          ? null
-          : name === "accent" && !field.value
-            ? "Scene palette"
-            : JSON.stringify(field.value),
-      description:
-        name === "tracking"
-          ? item.name === "graphite"
-            ? "Aim the beam toward the pointer."
-            : "Follow the pointer horizontally or on both axes."
-          : descriptions[name],
-    })),
+    ...Object.entries(item.fields)
+      .filter(([, field]) => !field.previewOnly)
+      .map(([name, field]) => ({
+        name,
+        type:
+          field.options?.map((value) => '"' + value + '"').join(" | ") ??
+          (name === "children" && item.name !== "marquee-truncate"
+            ? "ReactNode"
+            : typeof field.value),
+        initial:
+          name === "children"
+            ? null
+            : name === "accent" && !field.value
+              ? "Scene palette"
+              : JSON.stringify(field.value),
+        description:
+          item.name === "marquee-truncate" && name === "children"
+            ? "Text to display. Wrap the component in a link to preserve navigation and keyboard focus."
+            : name === "tracking"
+              ? item.name === "graphite"
+                ? "Aim the beam toward the pointer."
+                : "Follow the pointer horizontally or on both axes."
+              : descriptions[name],
+      })),
     {
       name: "className",
       type: "string",

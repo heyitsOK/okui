@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import {
-  ArrowRight,
   ArrowUp,
   ChevronRight,
   ListFilter,
@@ -10,14 +9,11 @@ import {
   Search,
   Layers,
   MousePointer2,
+  Type,
 } from "lucide-react";
-import { Binary } from "./registry/binary";
-import { Dither } from "./registry/dither";
-import { Graphite } from "./registry/graphite";
-import { SpotlightButton } from "./registry/spotlight-button";
 import { catalog, readSettings, usage, type Item } from "./controls";
 import { AgentActions, CopyAction, GitHubLink, Picker, Wordmark } from "./ui";
-import { Playground } from "./playground";
+import { ComponentPreview, Playground } from "./playground";
 import { Documentation } from "./documentation";
 import "./style.css";
 
@@ -48,7 +44,7 @@ const categories = [
 
 function GalleryCard({ item }: { item: Item }) {
   const href = "/okui/" + item.name;
-  const background = item.name !== "spotlight-button";
+  const background = item.background;
   return (
     <article className="card ok-card">
       <div
@@ -56,22 +52,22 @@ function GalleryCard({ item }: { item: Item }) {
         data-graphic={item.graphic ? "dark" : undefined}
         className={"cover ok-cover " + (background ? "" : "ok-dots")}
       >
-        {item.name === "binary" ? (
-          <Binary />
-        ) : item.name === "dither" ? (
-          <Dither />
-        ) : background ? (
-          <Graphite />
-        ) : (
-          <SpotlightButton className="ok-sample">
-            Get started
-            <ArrowRight size={16} />
-          </SpotlightButton>
-        )}
+        <ComponentPreview
+          item={item}
+          settings={
+            item.fields.children ? { children: item.fields.children.value } : {}
+          }
+        />
       </div>
       <div className="content">
         <div className="category">
-          {background ? <Layers /> : <MousePointer2 />}
+          {background ? (
+            <Layers />
+          ) : item.name === "marquee-truncate" ? (
+            <Type />
+          ) : (
+            <MousePointer2 />
+          )}
           {item.categories[0]}
         </div>
         <h2>
