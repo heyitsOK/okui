@@ -87,6 +87,17 @@ function Command({ registryUrl }: { registryUrl: string }) {
   );
 }
 const descriptions: Record<string, string> = {
+  leftColor: "Fill color for the left face of each cube.",
+  rightColor: "Fill color for the right face of each cube.",
+  borderColor: "Color of the cube outline and interior edges.",
+  borderWidth: "Edge width in CSS pixels. Set to zero to hide all borders.",
+  pattern:
+    "Drift blends waves, ripple spreads outward from the center, and diagonal sweeps from upper left to lower right.",
+  grid: "Number of cubes along each edge.",
+  spacing: "Gap between cubes as a fraction of their edge length.",
+  lift: "Maximum vertical displacement in cube heights.",
+  frequency: "Higher values make the waves narrower.",
+  speed: "Playback speed multiplier.",
   scene: "Choose a drawing to edit in the installed file.",
   accent: "Base ink color as a six-digit hex value.",
   surface:
@@ -135,9 +146,11 @@ function Props({ item }: { item: Item }) {
         initial:
           name === "children"
             ? null
-            : name === "accent" && !field.value
-              ? "Scene palette"
-              : JSON.stringify(field.value),
+            : field.palette
+              ? "Surface palette"
+              : name === "accent" && !field.value
+                ? "Scene palette"
+                : JSON.stringify(field.value),
         description:
           item.name === "marquee-truncate" && name === "children"
             ? "Text to display. Wrap the component in a link to preserve navigation and keyboard focus."

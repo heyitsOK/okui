@@ -9,6 +9,7 @@ export type Field = {
   step?: number;
   options?: string[];
   previewOnly?: boolean;
+  palette?: { dark: string; light: string };
 };
 const range = (
   label: string,
@@ -65,6 +66,37 @@ const fields: Record<string, Record<string, Field>> = {
     animate: { label: "Animate", value: true },
     climber: { label: "Rope and climber", value: true },
     progress: range("Progress", 0.55, 0, 1, 0.01),
+  },
+  "iso-field": {
+    pattern: {
+      label: "Motion",
+      value: "drift",
+      options: ["drift", "ripple", "diagonal"],
+    },
+    grid: range("Grid size", 11, 3, 24),
+    spacing: range("Cube spacing", 0.5, 0, 1, 0.05),
+    lift: range("Wave height", 0.65, 0, 2, 0.05),
+    frequency: range("Frequency", 1, 0.2, 2, 0.1),
+    speed: range("Speed", 1, 0.1, 3, 0.1),
+    accent: { label: "Top color", value: "#dedede" },
+    leftColor: {
+      label: "Left face",
+      value: "",
+      palette: { dark: "#101012", light: "#fafafa" },
+    },
+    rightColor: {
+      label: "Right face",
+      value: "",
+      palette: { dark: "#101012", light: "#fafafa" },
+    },
+    borderColor: {
+      label: "Border color",
+      value: "",
+      palette: { dark: "#939398", light: "#52525b" },
+    },
+    borderWidth: range("Border width (px)", 0.75, 0, 4, 0.25),
+    surface: { label: "Surface", value: "dark", options: ["dark", "light"] },
+    animate: { label: "Animate", value: true },
   },
   graphite: {
     spotlightColor: color,
@@ -130,7 +162,7 @@ export function readSettings(item: Item, params: URLSearchParams): Settings {
           v = raw === "true";
         if (
           f.options?.includes(raw) ||
-          ((key === "spotlightColor" || key === "accent") &&
+          ((f.palette || key === "spotlightColor" || key === "accent") &&
             /^#[0-9a-f]{6}$/i.test(raw))
         )
           v = raw;

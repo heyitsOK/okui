@@ -28,6 +28,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { IsoField } from "./registry/iso-field";
 import { Binary } from "./registry/binary";
 import { Dither } from "./registry/dither";
 import { MarqueeTruncate } from "./registry/marquee-truncate";
@@ -138,7 +139,7 @@ function FieldRow({
         onChange={set}
       />
     );
-  } else if (name === "spotlightColor" || name === "accent") {
+  } else if (field.palette || name === "spotlightColor" || name === "accent") {
     input = (
       <Popover.Root>
         <Popover.Trigger
@@ -347,11 +348,15 @@ function Customize({
               key={name}
               name={name}
               value={
-                name === "accent" && !settings.accent
-                  ? settings.scene === "warning"
-                    ? "#d2303a"
-                    : "#2e34fe"
-                  : settings[name]
+                field.palette && !settings[name]
+                  ? field.palette[
+                      settings.surface === "light" ? "light" : "dark"
+                    ]
+                  : name === "accent" && !settings.accent
+                    ? settings.scene === "warning"
+                      ? "#d2303a"
+                      : "#2e34fe"
+                    : settings[name]
               }
               field={field}
               set={(v) => change({ ...settings, [name]: v })}
@@ -372,6 +377,14 @@ export function ComponentPreview({
   item: Item;
   settings: Settings;
 }) {
+  if (item.name === "iso-field")
+    return (
+      <IsoField
+        {...Object.fromEntries(
+          Object.entries(settings).filter(([, value]) => value !== ""),
+        )}
+      />
+    );
   if (item.name === "binary") return <Binary {...settings} />;
   if (item.name === "dither") return <Dither {...settings} />;
   if (item.name === "marquee-truncate")

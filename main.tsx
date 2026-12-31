@@ -221,6 +221,19 @@ function ComponentPage({ item }: { item: Item }) {
             <span data-shine={item.title}>{item.title}</span>
           </h1>
           <p>{item.description}</p>
+          {item.name === "iso-field" && (
+            <p className="ok-credit">
+              Original graphic by{" "}
+              <a
+                href="https://bookofshapes.com/patterns/iso_test_noise_field_2/#H4sIABLSNWsAA6tWylOyio420DE0jNWJNtQxNABSRjqGRkDKWMcIxDPRMdUDcU11jPSMzYEMMx2D2FgdpRKgxthaAOBbrqFBAAAA"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Book of Shapes
+              </a>
+              . Animation by Omar Khan.
+            </p>
+          )}
         </div>
         <div className="ok-actions">
           <CopyAction label="Copy share link" link value={url.href} />

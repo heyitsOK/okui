@@ -140,6 +140,16 @@
   height: 14px;
   color: #91868b;
 }
+.ok-detail p.ok-credit {
+  margin-top: var(--space-4);
+  font-size: 13px;
+  color: var(--muted);
+}
+.ok-credit a {
+  color: var(--ok-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ok-detail h1 {
   font-size: clamp(40px, 3.65vw, 58px);
 }

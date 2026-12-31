@@ -4,6 +4,14 @@
   "homepage": "https://developer-toolkit.omark212378.workers.dev/okui",
   "items": [
     {
+      "name": "iso-field",
+      "type": "registry:ui",
+      "title": "Iso Field",
+      "description": "Waves travel through a grid of outlined isometric cubes.",
+      "categories": ["Graphics"],
+      "files": [{ "path": "registry/iso-field.tsx", "type": "registry:ui" }]
+    },
+    {
       "name": "graphite",
       "type": "registry:ui",
       "title": "Graphite",
