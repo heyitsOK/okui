@@ -48,7 +48,7 @@ export function useSpotlight<T extends HTMLElement>(
       ty = bothAxes ? e.clientY - box.top : 0;
       if (!active) {
         active = true;
-        animation = pulseRef?.current?.animate(
+        animation ??= pulseRef?.current?.animate(
           [
             { transform: "scaleX(1)", offset: 0 },
             { transform: "scaleX(1)", offset: 0.1, easing: "ease-in-out" },
@@ -61,6 +61,9 @@ export function useSpotlight<T extends HTMLElement>(
             iterations: Infinity,
           },
         );
+        el.style.removeProperty("--spotlight-rest");
+        animation?.play();
+        el.style.setProperty("--spotlight-enter", "160ms");
         x = tx;
         y = ty;
         vx = vy = 0;
@@ -75,7 +78,15 @@ export function useSpotlight<T extends HTMLElement>(
       cancelAnimationFrame(frame);
       frame = 0;
       active = false;
-      animation?.cancel();
+      if (animation && pulseRef?.current) {
+        animation.pause();
+        // Undo only the pulse expansion, keeping the configured radius intact.
+        const scale = new DOMMatrixReadOnly(
+          getComputedStyle(pulseRef.current).transform,
+        ).a;
+        el.style.setProperty("--spotlight-rest", String(1 / scale));
+      }
+      el.style.removeProperty("--spotlight-enter");
       el.style.removeProperty("--lit");
     }
     el.addEventListener("pointerenter", move);
@@ -85,6 +96,7 @@ export function useSpotlight<T extends HTMLElement>(
     motion.addEventListener("change", stop);
     return () => {
       stop();
+      animation?.cancel();
       el.removeEventListener("pointerenter", move);
       el.removeEventListener("pointercancel", stop);
       el.removeEventListener("pointermove", move);
@@ -112,7 +124,7 @@ export function SpotlightButton({
   intensity = 0.76,
   responsiveness = 15,
   pulse = true,
-  fade = 180,
+  fade = 800,
   rounding = 12,
   tracking = "horizontal",
   size = "medium",
@@ -147,15 +159,22 @@ export function SpotlightButton({
         className="pointer-events-none absolute inset-0 -z-10 motion-reduce:hidden"
         style={{
           opacity: `calc(var(--lit,0) * ${intensity})`,
-          transition: `opacity ${fade}ms ease-out`,
+          transformOrigin: center,
+          transform: "scaleX(var(--spotlight-rest,1))",
+          transition: `transform var(--spotlight-enter, ${fade * 0.65}ms) ease-in-out, opacity var(--spotlight-enter, ${fade}ms) ease-in-out`,
         }}
       >
         <span
           ref={glow}
-          className="absolute inset-0"
+          className="absolute"
           style={{
-            transformOrigin: center,
-            background: `radial-gradient(ellipse ${radius / 2}px 78% at ${tracking === "both" ? center : "var(--light-x,50%) 108%"},color-mix(in srgb,${c},white 36%),color-mix(in srgb,${c} 60%,transparent) 48%,transparent),radial-gradient(ellipse ${radius}px 165% at ${center},${c},color-mix(in srgb,${c} 60%,transparent) 48%,transparent)`,
+            // Keep both gradients inside the moving layer, even at the button edges.
+            left: "var(--light-x,50%)",
+            top: "var(--light-y,96%)",
+            translate: "-50% -50%",
+            width: radius * 2,
+            height: "400%",
+            background: `radial-gradient(ellipse 25% 19.5% at 50% ${tracking === "both" ? "50%" : "53%"},color-mix(in srgb,${c},white 36%),color-mix(in srgb,${c} 60%,transparent) 48%,transparent),radial-gradient(ellipse 50% 41.25% at center,${c},color-mix(in srgb,${c} 60%,transparent) 48%,transparent)`,
           }}
         />
       </span>

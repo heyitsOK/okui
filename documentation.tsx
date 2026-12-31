@@ -127,7 +127,7 @@ const descriptions: Record<string, string> = {
   pulse: "Expand the glow radius by 25% and back while hovering.",
   radius: "Horizontal glow radius in pixels.",
   intensity: "Maximum opacity of the glow, from 0 to 1.",
-  fade: "Time in milliseconds for the glow to appear or fade.",
+  fade: "Fade duration in milliseconds. The glow settles at its minimum pulse radius as it fades.",
   rounding: "Corner radius in pixels.",
   size: "Sets the height, horizontal padding and font size.",
   className: "Additional classes on the outer element.",

@@ -82,12 +82,31 @@ try {
       const style = getComputedStyle(layer);
       return (
         Number(getComputedStyle(glow).opacity) > 0 &&
+        new DOMMatrix(getComputedStyle(glow).transform).a >= 0.999 &&
         style.opacity === "1" &&
         (pulse
           ? new DOMMatrix(style.transform).a > 1.05
           : layer.getAnimations().length === 0)
       );
     }, pulse);
+    await p.mouse.move(0, 0);
+    await p.waitForFunction(() => {
+      const glow = document.querySelector(".ok-sample").firstElementChild;
+      const style = getComputedStyle(glow);
+      const radius =
+        new DOMMatrix(style.transform).a *
+        new DOMMatrix(getComputedStyle(glow.firstElementChild).transform).a;
+      return (
+        Math.abs(radius - 1) < 0.01 &&
+        Number(style.opacity) > 0 &&
+        Number(style.opacity) < 0.2
+      );
+    });
+    await sample.hover();
+    await p.waitForFunction(() => {
+      const glow = document.querySelector(".ok-sample").firstElementChild;
+      return new DOMMatrix(getComputedStyle(glow).transform).a >= 0.999;
+    });
     await p.mouse.move(0, 0);
     await p.waitForFunction(() => {
       const button = document.querySelector(".ok-sample");

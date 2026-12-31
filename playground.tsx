@@ -56,7 +56,7 @@ const names: Record<string, string> = {
   contentWidth: "Width",
   rounding: "Corners",
   radius: "Glow radius",
-  fade: "Fade",
+  fade: "Exit duration",
   angle: "Angle",
   particles: "Reflections",
   responsiveness: "Response",

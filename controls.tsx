@@ -116,7 +116,7 @@ const fields: Record<string, Record<string, Field>> = {
     radius: range("Glow radius (px)", 136, 10, 280),
     intensity: range("Intensity", 0.76, 0, 1, 0.01),
     responsiveness: response,
-    fade: range("Fade (ms)", 180, 0, 800, 10),
+    fade: range("Exit duration (ms)", 800, 0, 2000, 10),
     rounding: range("Corners (px)", 12, 0, 40),
     tracking: {
       label: "Tracking",
